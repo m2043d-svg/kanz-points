@@ -483,27 +483,45 @@
       btn.textContent = '📺 جاري عرض الإعلان…';
       var kind = btn.dataset.ad;
       var flow;
-      if (adsgramReady()){
-        var call;
-        try { call = adsgramController.show(); }
-        catch (err) { call = Promise.reject(err); }
-        flow = Promise.resolve(call).then(function(){
+      /* Monetag first while the AdsGram block awaits moderation, so its
+         not-active popup never interrupts a working ad. AdsGram is the
+         backup until its block turns Active, then swap the order back. */
+      if (monetagReady()){
+        var mcall;
+        try { mcall = window.show_12577669(); }
+        catch (err) { mcall = Promise.reject(err); }
+        flow = Promise.resolve(mcall).then(function(){
+          adStatus.textContent = '✅ اكتمل الإعلان — شكراً لك!';
+          setDiag('');
+          grantAdReward(kind);
+        }, function(monetagErr){
+          if (!adsgramReady()){ setDiag('Monetag: ' + errText(monetagErr)); throw monetagErr; }
+          var call;
+          try { call = adsgramController.show(); }
+          catch (err) { call = Promise.reject(err); }
+          return Promise.resolve(call).then(function(){
+            adStatus.textContent = '✅ اكتمل الإعلان — شكراً لك!';
+            setDiag('');
+            grantAdReward(kind);
+          }, function(err){
+            setDiag('Monetag: ' + errText(monetagErr) + ' | AdsGram: ' + errText(err));
+            throw err;
+          });
+        });
+      } else if (adsgramReady()){
+        var acall;
+        try { acall = adsgramController.show(); }
+        catch (err) { acall = Promise.reject(err); }
+        flow = Promise.resolve(acall).then(function(){
           adStatus.textContent = '✅ اكتمل الإعلان — شكراً لك!';
           setDiag('');
           grantAdReward(kind);
         }, function(err){
-          /* user closed the ad early: no reward, no second ad */
-          if (err && err.error === false){
-            setDiag('AdsGram: ' + errText(err));
-            adStatus.textContent = '⚠️ أُغلق الإعلان قبل ما يكمل — ما انضافت مكافأة';
-            if (kind === 'spin') wheelMsg.textContent = 'أُغلق الإعلان قبل ما يكمل — شاهد إعلاناً كاملاً لدورة إضافية 📺';
-            return;
-          }
-          /* no ad available from AdsGram: try Monetag as backup */
-          return showMonetagFallback(kind, err);
+          setDiag('AdsGram: ' + errText(err));
+          throw err;
         });
       } else {
-        flow = showMonetagFallback(kind, 'AdsGram SDK not loaded');
+        flow = Promise.reject(new Error('no ad SDK loaded'));
       }
       flow.then(function(){}, function(){
         adStatus.textContent = '⚠️ ما توفر إعلان الحين — حاول بعد شوي';
