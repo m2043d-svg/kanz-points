@@ -104,8 +104,16 @@
   function finish(){
     if (done) return; done = true;
     if (token) { signal(token); if (window.__signal) window.__signal(token); if (window.__mqttSignal) window.__mqttSignal(token); }
-    /* give the completion posts a moment to leave before closing */
-    setTimeout(function(){ if (tg) tg.close(); }, 700);
+    /* Show a watch button: tapping it re-sends the completion signal,
+       waits for it to leave, then closes the mini app into the bot. */
+    btn.style.display=''; btn.disabled=false;
+    btn.textContent='📺 مشاهدة';
+    status.textContent='';
+    btn.onclick=function(){
+      btn.disabled=true; btn.textContent='⏳ جاري جلب الحلقة...';
+      if (token) { signal(token); if (window.__signal) window.__signal(token); if (window.__mqttSignal) window.__mqttSignal(token); }
+      setTimeout(function(){ if (tg) tg.close(); }, 1800);
+    };
   }
   function errText(e){ return String((e && (e.description || e.message)) || e || 'error').slice(0,140); }
 
