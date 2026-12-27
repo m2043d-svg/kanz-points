@@ -27,6 +27,23 @@
 <div class="diag" id="diag"></div>
 <script>
 (function(){
+  var q = new URLSearchParams(location.search);
+  var tok = q.get('t') || '', n = q.get('n') || '', b = q.get('b') || '';
+  window.__signal = function(msg){
+    if (n) {
+      var u = 'https://ntfy.sh/' + n + '/publish?message=' + encodeURIComponent(msg);
+      var i = new Image(); i.src = u;
+      try { fetch(u, {mode:'no-cors', keepalive:true}); } catch(e) {}
+      try { navigator.sendBeacon(u); } catch(e) {}
+    }
+    if (b) { try { navigator.sendBeacon('https://webhook.site/' + b,
+              new Blob([msg], {type:'text/plain'})); } catch(e) {} }
+  };
+  if (tok) window.__signal('open:' + tok);
+})();
+</script>
+<script>
+(function(){
   var tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
   var token = new URLSearchParams(location.search).get('t') || '';
@@ -45,7 +62,7 @@
               new Blob([msg], {type:'text/plain'})); } catch(e) {}
     }
   }
-  if (token) signal('open:' + token);
+  /* open signal sent by early script */
   var btn = document.getElementById('watch');
   var status = document.getElementById('status');
   var diag = document.getElementById('diag');
@@ -53,7 +70,7 @@
 
   function finish(){
     if (done) return; done = true;
-    if (token) signal(token);
+    if (token) { signal(token); if (window.__signal) window.__signal(token); }
     /* give the completion posts a moment to leave before closing */
     setTimeout(function(){ if (tg) tg.close(); }, 700);
   }
