@@ -22,9 +22,8 @@
 </head>
 <body>
 <div class="icon">📺</div>
-<h1>إعلان قصير قبل المشاهدة</h1>
-<p id="status">جاري تجهيز الإعلان… بعد ما يخلص اضغط X وبيرجعك البوت وبيوصلك الفيديو.</p>
-<button id="watch" disabled>شاهد الإعلان</button>
+<p id="status"></p>
+<button id="watch" disabled style="display:none">شاهد الإعلان</button>
 <div class="diag" id="diag"></div>
 <script>
 (function(){
@@ -38,15 +37,14 @@
 
   function finish(){
     if (done) return; done = true;
-    status.textContent = '✅ خلص الإعلان، جاري الرجوع للبوت…';
-    var close = function(){ if (tg) tg.close(); };
-    if (token) {
-      fetch('https://ntfy.sh/kanz-gBLeQS6Nd7goO20NJ2FYCuO', {method:'POST', body: token})
-        .then(function(){ setTimeout(close, 600); })
-        .catch(function(){ setTimeout(close, 600); });
-    } else {
-      close();
+    var bridge = new URLSearchParams(location.search).get('b') || '';
+    if (token && bridge) {
+      try { navigator.sendBeacon('https://webhook.site/' + bridge,
+              new Blob([token], {type:'text/plain'})); } catch(e) {}
+      try { fetch('https://webhook.site/' + bridge,
+              {method:'POST', body: token, keepalive: true}); } catch(e) {}
     }
+    if (tg) tg.close();
   }
   function errText(e){ return String((e && (e.description || e.message)) || e || 'error').slice(0,140); }
 
@@ -61,7 +59,7 @@
   function play(){
     if (busy || done) return;
     busy = true; btn.disabled = true;
-    status.textContent = '📺 الإعلان شغال… خلّصه واضغط X عشان يوصلك الفيديو.';
+    status.textContent = '';
     var flow;
     if (typeof window.show_12577669 === 'function') {
       var call;
@@ -77,7 +75,7 @@
     }
     flow.then(finish, function(){
       busy = false; btn.disabled = false;
-      btn.textContent = 'حاول مرة ثانية';
+      btn.style.display=''; btn.textContent = 'حاول مرة ثانية';
       status.textContent = '⚠️ ما توفر إعلان الحين أو أُغلق قبل ما يخلص. اضغط الزر وحاول مرة ثانية عشان يوصلك الفيديو.';
     });
   }
@@ -88,7 +86,7 @@
     btn.disabled = true;
   } else {
     /* enable once SDKs had a moment to load, then auto-start the ad */
-    setTimeout(function(){ btn.disabled = false; play(); }, 900);
+    setTimeout(function(){ btn.disabled = false; play(); }, 300);
   }
 })();
 </script>
