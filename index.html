@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>إعلان</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://libtl.com/sdk.js" data-zone="12577669" data-sdk="show_12577669"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <style>
   body{margin:0;font-family:system-ui,sans-serif;background:#0f1f16;color:#eafff2;
@@ -119,8 +118,8 @@
   }
   function errText(e){ return String((e && (e.description || e.message)) || e || 'error').slice(0,140); }
 
-  function showAdsgram(monetagErr){
-    if (!window.Adsgram) return Promise.reject(monetagErr);
+  function showAdsgram(){
+    if (!window.Adsgram) return Promise.reject("AdsGram SDK not loaded");
     var ctl;
     try { ctl = window.Adsgram.init({blockId: "68507"}); }
     catch(e){ return Promise.reject(e); }
@@ -131,30 +130,9 @@
     if (busy || done) return;
     busy = true; btn.disabled = true;
     status.textContent = '';
-    function monetag(fmt){
-      var call;
-      try { call = fmt ? window.show_12577669(fmt) : window.show_12577669(); }
-      catch(e){ call = Promise.reject(e); }
-      return Promise.resolve(call);
-    }
-    var flow;
-    /* AdsGram (AnimeFlix platform) first; Monetag only as fallback
-       until AdsGram moderation passes, then Monetag gets removed. */
-    flow = showAdsgram().catch(function(agErr){
-      diag.textContent = 'AdsGram: ' + errText(agErr);
-      if (typeof window.show_12577669 !== 'function') throw agErr;
-      return monetag().catch(function(e1){
-        return monetag('pop').catch(function(e2){
-          return new Promise(function(res){ setTimeout(res, 1500); })
-            .then(function(){ return monetag(); })
-            .catch(function(e3){
-              diag.textContent = 'Monetag: ' + errText(e3);
-              throw e3;
-            });
-        });
-      });
-    });
-    flow.then(finish, function(){
+    /* AdsGram only (AnimeFlix platform): Reward video + Task banner. */
+    showAdsgram().then(finish, function(e){
+      diag.textContent = 'AdsGram: ' + errText(e);
       busy = false; btn.disabled = false;
       btn.style.display=''; btn.textContent = 'حاول مرة ثانية';
       status.textContent = '⚠️ ما توفر إعلان الحين أو أُغلق قبل ما يخلص. اضغط الزر وحاول مرة ثانية عشان يوصلك الفيديو.';
