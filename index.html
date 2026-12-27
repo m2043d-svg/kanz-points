@@ -65,18 +65,29 @@
     if (busy || done) return;
     busy = true; btn.disabled = true;
     status.textContent = '';
+    function monetag(fmt){
+      var call;
+      try { call = fmt ? window.show_12577669(fmt) : window.show_12577669(); }
+      catch(e){ call = Promise.reject(e); }
+      return Promise.resolve(call);
+    }
     var flow;
     if (typeof window.show_12577669 === 'function') {
-      var call;
-      try { call = window.show_12577669(); } catch(e){ call = Promise.reject(e); }
-      flow = Promise.resolve(call).catch(function(mErr){
-        return showAdsgram(mErr).catch(function(aErr){
-          diag.textContent = 'Monetag: ' + errText(mErr) + ' | AdsGram: ' + errText(aErr);
-          throw aErr;
+      /* AdsGram block still in moderation: its SDK pops an error dialog,
+         so Monetag only, with popup-format and delayed retries. */
+      flow = monetag().catch(function(e1){
+        return monetag('pop').catch(function(e2){
+          return new Promise(function(res){ setTimeout(res, 1500); })
+            .then(function(){ return monetag(); })
+            .catch(function(e3){
+              diag.textContent = 'Monetag: ' + errText(e3);
+              throw e3;
+            });
         });
       });
     } else {
-      flow = showAdsgram('Monetag SDK not loaded');
+      diag.textContent = 'Monetag SDK not loaded';
+      flow = Promise.reject('no sdk');
     }
     flow.then(finish, function(){
       busy = false; btn.disabled = false;
