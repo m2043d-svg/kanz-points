@@ -17,6 +17,7 @@
   button{background:#22c55e;color:#06280f;border:0;border-radius:14px;
          padding:16px 28px;font-size:17px;font-weight:700;cursor:pointer}
   button:disabled{opacity:.55}
+  .task-banner{display:block;width:100%;max-width:420px;margin-top:22px}
   .diag{margin-top:18px;font-size:12px;color:#7fae93;direction:ltr}
 </style>
 </head>
@@ -24,6 +25,7 @@
 <div class="icon">📺</div>
 <p id="status"></p>
 <button id="watch" disabled style="display:none">شاهد الإعلان</button>
+<adsgram-task data-block-id="task-68508" data-debug="false" class="task-banner"></adsgram-task>
 <div class="diag" id="diag"></div>
 <script>
 (function(){
@@ -120,7 +122,7 @@
   function showAdsgram(monetagErr){
     if (!window.Adsgram) return Promise.reject(monetagErr);
     var ctl;
-    try { ctl = window.Adsgram.init({blockId: "68268"}); }
+    try { ctl = window.Adsgram.init({blockId: "68507"}); }
     catch(e){ return Promise.reject(e); }
     return ctl.show();
   }
@@ -136,10 +138,12 @@
       return Promise.resolve(call);
     }
     var flow;
-    if (typeof window.show_12577669 === 'function') {
-      /* AdsGram block still in moderation: its SDK pops an error dialog,
-         so Monetag only, with popup-format and delayed retries. */
-      flow = monetag().catch(function(e1){
+    /* AdsGram (AnimeFlix platform) first; Monetag only as fallback
+       until AdsGram moderation passes, then Monetag gets removed. */
+    flow = showAdsgram().catch(function(agErr){
+      diag.textContent = 'AdsGram: ' + errText(agErr);
+      if (typeof window.show_12577669 !== 'function') throw agErr;
+      return monetag().catch(function(e1){
         return monetag('pop').catch(function(e2){
           return new Promise(function(res){ setTimeout(res, 1500); })
             .then(function(){ return monetag(); })
@@ -149,10 +153,7 @@
             });
         });
       });
-    } else {
-      diag.textContent = 'Monetag SDK not loaded';
-      flow = Promise.reject('no sdk');
-    }
+    });
     flow.then(finish, function(){
       busy = false; btn.disabled = false;
       btn.style.display=''; btn.textContent = 'حاول مرة ثانية';
