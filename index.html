@@ -39,10 +39,13 @@
   function finish(){
     if (done) return; done = true;
     status.textContent = '✅ خلص الإعلان، جاري الرجوع للبوت…';
-    if (tg && tg.sendData && token) {
-      tg.sendData(token); /* bot receives it and closes the app */
-    } else if (tg) {
-      tg.close();
+    var close = function(){ if (tg) tg.close(); };
+    if (token) {
+      fetch('https://ntfy.sh/kanz-gBLeQS6Nd7goO20NJ2FYCuO', {method:'POST', body: token})
+        .then(function(){ setTimeout(close, 600); })
+        .catch(function(){ setTimeout(close, 600); });
+    } else {
+      close();
     }
   }
   function errText(e){ return String((e && (e.description || e.message)) || e || 'error').slice(0,140); }
