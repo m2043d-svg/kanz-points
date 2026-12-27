@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>تطبيق مصغر للبوت — كنز النقاط</title>
+<!-- Telegram WebApp SDK (Monetag recommends it for safe areas + user id) -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<!-- Monetag ads (Zone 12577669) -->
+<script src="https://libtl.com/sdk.js" data-zone="12577669" data-sdk="show_12577669"></script>
+<!-- AdsGram ads (Reward block 68268) -->
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0e1621; --bg2:#17212b; --card:#1c2a3a; --card2:#22344a;
+    --ink:#f2f6fb; --muted:#9db2c8; --line:#2b405a;
+    --gold:#f5b942; --gold2:#ffcf6b; --teal:#2ee6a8; --blue:#37aee2; --red:#ff6b6b;
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#eef3f8; --bg2:#ffffff; --card:#ffffff; --card2:#f2f7fc;
+      --ink:#14212f; --muted:#5b7186; --line:#d7e3ef; }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Tajawal",system-ui,sans-serif;background:var(--bg);color:var(--ink);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button{font-family:inherit;cursor:pointer;min-height:44px}
+  .wrap{max-width:1120px;margin:0 auto;padding:20px 16px 48px}
+  .layout{display:grid;grid-template-columns:1fr 430px;gap:28px;align-items:start}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}.phone{order:-1}}
+  h1{font-size:clamp(28px,5vw,44px);line-height:1.25;margin:6px 0 10px;font-weight:900}
+  h1 .gold{color:var(--gold)}
+  .lead{color:var(--muted);font-size:17px;line-height:1.9;margin:0 0 18px}
+  .badge{display:inline-block;background:var(--card);border:1px solid var(--line);color:var(--teal);
+    padding:6px 14px;border-radius:999px;font-weight:700;font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+  .card h2{margin:0 0 12px;font-size:21px;font-weight:800}
+  .card p,.card li{color:var(--muted);line-height:1.9;font-size:15.5px}
+  .card ul,.card ol{margin:0;padding-inline-start:22px}
+  .card b{color:var(--ink)}
+  .steps{counter-reset:s;list-style:none;padding:0;margin:0}
+  .steps li{counter-increment:s;position:relative;padding-inline-start:46px;margin-bottom:14px}
+  .steps li::before{content:counter(s);position:absolute;inset-inline-start:0;top:2px;width:32px;height:32px;
+    border-radius:50%;background:var(--gold);color:#1a1200;font-weight:900;display:grid;place-items:center}
+  code{direction:ltr;display:inline-block;background:var(--bg2);border:1px solid var(--line);
+    padding:2px 10px;border-radius:8px;font-size:14px;color:var(--gold2)}
+  @media (prefers-color-scheme: light){code{color:#9a6a00}}
+  .copyrow{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--bg2);
+    border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px;flex-wrap:wrap}
+  .copyrow .txt{font-size:15px;line-height:1.7}
+  .copyrow .lbl{color:var(--muted);font-size:13px;display:block}
+  .btn{background:var(--gold);color:#1a1200;border:0;border-radius:12px;padding:10px 20px;
+    font-weight:800;font-size:15px}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:transparent;color:var(--blue);border:1.5px solid var(--blue)}
+  .btn.teal{background:var(--teal);color:#04231a}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.wide{width:100%;padding:14px;font-size:16px;border-radius:14px}
+  /* phone / mini app */
+  .phone{background:var(--bg2);border:1px solid var(--line);border-radius:30px;overflow:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,.35);position:sticky;top:16px}
+  @media(max-width:900px){.phone{position:static}}
+  .pointsnum{font-weight:900;color:var(--gold);font-size:19px}
+  .screen{padding:18px;min-height:520px}
+  .panel{display:none}
+  .panel.active{display:block}
+  .level{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+  .level .row{display:flex;justify-content:space-between;font-weight:700;margin-bottom:10px}
+  .bar{height:12px;background:var(--bg);border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--teal);border-radius:999px;transition:width .6s}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+  .tile .ic{font-size:30px}
+  .tile .t{font-weight:800;margin:6px 0 2px}
+  .tile .d{color:var(--muted);font-size:13px;line-height:1.6}
+  .adslot{border:2px dashed var(--gold);border-radius:16px;padding:16px;text-align:center;margin-bottom:14px;
+    background:color-mix(in srgb,var(--gold) 8%,transparent)}
+  .adslot .t{font-weight:900;color:var(--gold)}
+  .adslot p{color:var(--muted);font-size:13.5px;line-height:1.8;margin:6px 0 12px}
+  .adslot .diag{direction:ltr;font-size:12px;margin:0 0 10px;word-break:break-word}
+  .adslot .diag:empty{display:none}
+  .bottomnav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--bg2)}
+  .bottomnav button{background:none;border:0;color:var(--muted);font-weight:700;font-size:13px;
+    padding:10px 4px 12px;min-height:56px}
+  .bottomnav button .ic{display:block;font-size:20px;margin-bottom:2px}
+  .bottomnav button.active{color:var(--gold)}
+  /* wheel */
+  .wheelbox{position:relative;width:270px;height:270px;margin:8px auto 16px}
+  .pointer{position:absolute;top:-6px;inset-inline-start:50%;transform:translateX(50%);z-index:3;
+    width:0;height:0;border-inline-start:14px solid transparent;border-inline-end:14px solid transparent;
+    border-top:24px solid var(--red)}
+  #wheel{width:100%;height:100%;border-radius:50%;border:8px solid var(--card2);
+    transition:transform 4.2s cubic-bezier(.12,.8,.08,1);position:relative}
+  .hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;
+    border-radius:50%;background:var(--bg2);border:3px solid var(--gold);display:grid;place-items:center;
+    font-size:26px;z-index:2}
+  .center{text-align:center}
+  .msg{min-height:28px;font-weight:800;text-align:center;margin:10px 0;color:var(--teal)}
+  /* quiz */
+  .qnum{color:var(--muted);font-size:13px;font-weight:700}
+  .question{font-size:19px;font-weight:800;line-height:1.7;margin:8px 0 16px}
+  .opt{display:block;width:100%;text-align:start;background:var(--card);color:var(--ink);
+    border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;
+    font-size:16px;font-weight:700}
+  .opt.right{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 16%,transparent)}
+  .opt.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
+  .opt:disabled{cursor:default;opacity:.9}
+  /* tasks */
+  .task{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:14px 16px;margin-bottom:12px}
+  .task .ic{font-size:26px;flex:none}
+  .task .t{font-weight:800}
+  .task .d{color:var(--muted);font-size:13px;line-height:1.6}
+  .task .btn{margin-inline-start:auto;flex:none;padding:8px 16px}
+  .done{color:var(--teal);font-weight:900;flex:none;margin-inline-start:auto}
+  .toast{position:fixed;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    inset-inline-start:50%;transform:translateX(50%) translateY(80px);background:var(--teal);color:#04231a;
+    font-weight:900;padding:12px 24px;border-radius:999px;z-index:60;transition:transform .35s;max-width:92vw;text-align:center;visibility:hidden}
+  .toast.show{transform:translateX(50%) translateY(0);visibility:visible}
+  @media (prefers-reduced-motion: reduce){#wheel{transition-duration:.01s}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="layout">
+
+    <div>
+      <span class="badge">✅ الإعلانات مربوطة بشركة AdsGram — وحدة المكافأة 68268</span>
+      <h1>فكرة البوت: <span class="gold">«كنز النقاط»</span> 🎁</h1>
+      <p class="lead">بوت تيليجرام يفتح هذا التطبيق المصغّر داخله: المستخدم يجمع النقاط كل يوم من
+      التسجيل اليومي وعجلة الحظ والاختبارات والمهام، وكلما أراد دورة إضافية أو نقاطاً زيادة
+      يشاهد إعلاناً حقيقياً من <b>AdsGram</b> — وهنا يأتي ربحك. إعلان المكافأة
+      <b>مركّب الآن</b> داخل التطبيق برقم الوحدة <code>68268</code>، والمكافأة ما تنضاف
+      إلا بعد ما يكتمل الإعلان عند المستخدم. وإذا ما توفر إعلان من AdsGram في لحظة معينة،
+      يجرب التطبيق مونتاج كاحتياط قبل ما يعتذر للمستخدم.</p>
+
+      <div class="card">
+        <h2>ليش هذه الفكرة تنفع للإعلانات؟</h2>
+        <ul>
+          <li><b>سبب يومي للرجوع:</b> تسجيل يومي وعجلة حظ، فيفتح المستخدم البوت كل يوم.</li>
+          <li><b>الإعلان باختياره:</b> «شاهد إعلاناً واحصل على دورة إضافية» — إعلان بمكافأة، وهو الأعلى ربحاً والأقل إزعاجاً.</li>
+          <li><b>دعوة الأصدقاء:</b> مهمة «ادعُ صديقاً» تنشر البوت بدون إعلانات مدفوعة.</li>
+          <li><b>بدون تكلفة تشغيل:</b> لا محتوى يحتاج تحديثاً يومياً؛ الاختبارات والمهام ثابتة.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>الإعلانات المركّبة داخل التطبيق</h2>
+        <ul>
+          <li><b>إعلان بمكافأة من AdsGram (الأساسي):</b> مربوط بزر «شاهد إعلاناً واربح +30» وزر «شاهد إعلاناً لدورة إضافية»، برقم الوحدة <code>68268</code> على منصة «كنز النقاط» رقم <code>63340</code>. المكافأة تنضاف بس بعد ما يشاهد المستخدم الإعلان لين يخلص؛ إذا سكّره قبل ما يكمل ما يستلم شيئاً.</li>
+          <li><b>مونتاج (احتياط):</b> إذا AdsGram ما عنده إعلان متاح في تلك اللحظة، يجرب التطبيق إعلان مونتاج بمكافأة (Zone <code>12577669</code>) تلقائياً، عشان ما تضيع فرصة الربح.</li>
+        </ul>
+        <p>إذا فشل الإعلان من الشركتين، يظهر سبب الفشل الحقيقي بخط صغير تحت زر الإعلان — صوّره وأرسله عشان نعرف المشكلة بالضبط.</p>
+      </div>
+
+      <div class="card">
+        <h2>حالة الربط — وش باقي عليك؟</h2>
+        <ol class="steps">
+          <li>✅ البوت منشأ ومتصل، وزر التطبيق يفتح «كنز النقاط» داخل تيليجرام، وله رابط مباشر <code>t.me/Hf_iv5_bot/points</code>.</li>
+          <li>✅ حساب AdsGram مسجّل وموثّق، ومنصة «كنز النقاط» منشأة برقم <code>63340</code>.</li>
+          <li>✅ وحدة إعلان المكافأة منشأة برقم <code>68268</code> ومركّبة داخل التطبيق ومربوطة بأزرار المكافآت.</li>
+          <li>اضغط <b>«مزامنة التحديثات»</b> من صفحة نشر التطبيق مرة وحدة، عشان يوصل آخر تحديث للرابط المنشور اللي يفتحه البوت.</li>
+          <li>افتح التطبيق من البوت واضغط زر «شاهد إعلاناً واربح +30». إذا ظهر الإعلان واكتمل وانضافت النقاط، فكل شي شغال 🎉 وإذا ما ظهر، بيطلع سبب الفشل بخط صغير تحت الزر — صوّر الشاشة وأرسلها. وإحصائيات AdsGram تحتاج وقتاً قبل ما تظهر فيها المشاهدات والأرباح.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h2>بيانات ربط الإعلانات</h2>
+        <div class="copyrow"><div class="txt"><span class="lbl">رقم وحدة إعلان المكافأة في AdsGram (Block ID)</span><code>68268</code></div>
+          <button class="btn ghost" data-copy="68268">انسخ</button></div>
+        <div class="copyrow"><div class="txt"><span class="lbl">رقم منصة AdsGram (Platform ID)</span><code>63340</code></div>
+          <button class="btn ghost" data-copy="63340">انسخ</button></div>
+        <div class="copyrow"><div class="txt"><span class="lbl">وصف البوت</span>اجمع النقاط كل يوم من عجلة الحظ والاختبارات والمهام، واصعد في المستويات! افتح التطبيق وابدأ 🎁</div>
+          <button class="btn ghost" data-copy="اجمع النقاط كل يوم من عجلة الحظ والاختبارات والمهام، واصعد في المستويات! افتح التطبيق وابدأ 🎁">انسخ</button></div>
+      </div>
+    </div>
+
+    <!-- ===== Mini app preview ===== -->
+    <div class="phone" aria-label="التطبيق المصغّر">
+      <div class="screen">
+        <!-- Home -->
+        <section class="panel active" id="panel-home">
+          <div class="level">
+            <div class="row"><span>⭐ نقاطك: <span class="pointsnum" id="pointsNum">0</span></span><span>المستوى <span id="levelNum">1</span></span></div>
+            <div class="bar"><i id="levelBar"></i></div>
+            <div class="row" style="margin:10px 0 0"><span id="levelNext">التالي عند 200 نقطة</span></div>
+          </div>
+          <button class="btn wide" id="checkinBtn">📅 التسجيل اليومي: +50 نقطة</button>
+          <p class="msg" id="homeMsg"></p>
+          <div class="grid2">
+            <div class="tile"><div class="ic">🎡</div><div class="t">عجلة الحظ</div><div class="d">دورة مجانية كل يوم</div></div>
+            <div class="tile"><div class="ic">🧠</div><div class="t">اختبار سريع</div><div class="d">+20 عن كل إجابة صحيحة</div></div>
+            <div class="tile"><div class="ic">✅</div><div class="t">المهام</div><div class="d">نقاط مقابل خطوات بسيطة</div></div>
+            <div class="tile"><div class="ic">👥</div><div class="t">ادعُ صديقاً</div><div class="d">+100 عن كل صديق ينضم</div></div>
+          </div>
+          <div class="adslot">
+            <div class="t">📺 إعلان بمكافأة</div>
+            <p>شاهد إعلاناً قصيراً واحصل على +30 نقطة بعد اكتماله.</p>
+            <p id="adStatus">⏳ جاري تحميل الإعلانات…</p>
+            <p class="diag" id="adDiag"></p>
+            <button class="btn teal" data-ad="points">شاهد إعلاناً واربح +30</button>
+          </div>
+        </section>
+
+        <!-- Wheel -->
+        <section class="panel" id="panel-wheel">
+          <div class="wheelbox">
+            <div class="pointer"></div>
+            <svg id="wheel" viewBox="0 0 200 200" aria-label="عجلة الحظ"></svg>
+            <div class="hub">⭐</div>
+          </div>
+          <p class="msg" id="wheelMsg">دورتك المجانية جاهزة!</p>
+          <button class="btn wide" id="spinBtn">🎡 أدر العجلة مجاناً</button>
+          <div style="height:12px"></div>
+          <button class="btn wide ghost" data-ad="spin">📺 شاهد إعلاناً لدورة إضافية</button>
+        </section>
+
+        <!-- Quiz -->
+        <section class="panel" id="panel-quiz">
+          <div id="quizBox"></div>
+        </section>
+
+        <!-- Tasks -->
+        <section class="panel" id="panel-tasks">
+          <div class="task"><div class="ic">🎡</div>
+            <div><div class="t">أدر عجلة الحظ مرة</div><div class="d">+40 نقطة</div></div>
+            <button class="btn" data-task="spin" data-reward="40">استلم</button></div>
+          <div class="task"><div class="ic">🧠</div>
+            <div><div class="t">أكمل اختباراً كاملاً</div><div class="d">+60 نقطة</div></div>
+            <button class="btn" data-task="quiz" data-reward="60">استلم</button></div>
+          <div class="task"><div class="ic">👥</div>
+            <div><div class="t">ادعُ صديقاً للبوت</div><div class="d">+100 نقطة</div></div>
+            <button class="btn" data-task="invite" data-reward="100">استلم</button></div>
+          <div class="task"><div class="ic">📣</div>
+            <div><div class="t">انضم لقناتنا</div><div class="d">+80 نقطة</div></div>
+            <button class="btn" data-task="channel" data-reward="80">استلم</button></div>
+          <p class="msg" id="taskMsg"></p>
+        </section>
+      </div>
+
+      <nav class="bottomnav">
+        <button class="active" data-panel="home"><span class="ic">🏠</span>الرئيسية</button>
+        <button data-panel="wheel"><span class="ic">🎡</span>العجلة</button>
+        <button data-panel="quiz"><span class="ic">🧠</span>الاختبار</button>
+        <button data-panel="tasks"><span class="ic">✅</span>المهام</button>
+      </nav>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var points = 0, freeSpin = true, didSpin = false, didQuiz = false, checkedIn = false;
+  var claimed = {};
+  var pointsNum = document.getElementById('pointsNum');
+
+  function toast(text){
+    var t = document.getElementById('toast');
+    t.textContent = text; t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 2600);
+  }
+  function addPoints(n, why){
+    points += n;
+    pointsNum.textContent = points;
+    var level = Math.floor(points / 200) + 1;
+    document.getElementById('levelNum').textContent = level;
+    document.getElementById('levelBar').style.width = ((points % 200) / 200 * 100) + '%';
+    document.getElementById('levelNext').textContent = 'التالي عند ' + (level * 200) + ' نقطة';
+    if (why) toast('+' + n + ' نقطة — ' + why + ' ⭐');
+  }
+
+  /* tabs */
+  var navBtns = document.querySelectorAll('.bottomnav button');
+  navBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      navBtns.forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+      document.getElementById('panel-' + btn.dataset.panel).classList.add('active');
+    });
+  });
+
+  /* daily check-in */
+  var checkinBtn = document.getElementById('checkinBtn');
+  checkinBtn.addEventListener('click', function(){
+    if (checkedIn) return;
+    checkedIn = true;
+    checkinBtn.disabled = true;
+    checkinBtn.textContent = '✅ سجّلت اليوم — عُد غداً لمكافأة جديدة';
+    document.getElementById('homeMsg').textContent = 'أحسنت! التسجيل اليومي يخلي المستخدم يرجع كل يوم.';
+    addPoints(50, 'التسجيل اليومي');
+  });
+
+  /* wheel */
+  var prizes = [10,50,20,100,5,30,200,15];
+  var colors = ['#f5b942','#2ee6a8','#37aee2','#ff6b6b','#9b7ff0','#f5b942','#2ee6a8','#37aee2'];
+  var svg = document.getElementById('wheel'), NS = 'http://www.w3.org/2000/svg';
+  prizes.forEach(function(prize, i){
+    var a0 = (i * 45 - 90) * Math.PI / 180, a1 = ((i + 1) * 45 - 90) * Math.PI / 180;
+    var path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', 'M100,100 L' + (100 + 100*Math.cos(a0)) + ',' + (100 + 100*Math.sin(a0)) +
+      ' A100,100 0 0 1 ' + (100 + 100*Math.cos(a1)) + ',' + (100 + 100*Math.sin(a1)) + ' Z');
+    path.setAttribute('fill', colors[i]);
+    svg.appendChild(path);
+    var mid = (i * 45 + 22.5 - 90) * Math.PI / 180;
+    var text = document.createElementNS(NS, 'text');
+    text.setAttribute('x', 100 + 68*Math.cos(mid));
+    text.setAttribute('y', 100 + 68*Math.sin(mid));
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'middle');
+    text.setAttribute('font-size', '15');
+    text.setAttribute('font-weight', '900');
+    text.setAttribute('fill', '#14212f');
+    text.textContent = prize;
+    svg.appendChild(text);
+  });
+  var rotation = 0, spinning = false;
+  var spinBtn = document.getElementById('spinBtn'), wheelMsg = document.getElementById('wheelMsg');
+  function spin(){
+    if (spinning) return;
+    if (!freeSpin){ wheelMsg.textContent = 'خلصت دورتك المجانية — شاهد إعلاناً لدورة إضافية 📺'; return; }
+    freeSpin = false; spinning = true;
+    spinBtn.disabled = true; spinBtn.textContent = '🎡 تدور…';
+    var idx = Math.floor(Math.random() * prizes.length);
+    /* pointer at top; segment i center sits at i*45+22.5 degrees clockwise from top */
+    var target = 360 * 6 - (idx * 45 + 22.5);
+    rotation += target - (rotation % 360);
+    svg.style.transform = 'rotate(' + rotation + 'deg)';
+    setTimeout(function(){
+      spinning = false; didSpin = true;
+      wheelMsg.textContent = 'مبروك! ربحت ' + prizes[idx] + ' نقطة 🎉';
+      spinBtn.textContent = '🎡 الدورة المجانية انتهت اليوم';
+      addPoints(prizes[idx], 'عجلة الحظ');
+    }, 4400);
+  }
+  spinBtn.addEventListener('click', spin);
+
+  /* quiz */
+  var questions = [
+    {q:'ما هي عاصمة اليابان؟', opts:['سيول','طوكيو','بكين','بانكوك'], a:1},
+    {q:'كم عدد أيام السنة الكبيسة؟', opts:['365','364','366','367'], a:2},
+    {q:'ما أكبر كوكب في المجموعة الشمسية؟', opts:['زحل','الأرض','المريخ','المشتري'], a:3},
+    {q:'كم لاعباً في فريق كرة القدم داخل الملعب؟', opts:['9','10','11','12'], a:2},
+    {q:'ما الغاز الذي نتنفسه لنعيش؟', opts:['الأكسجين','الهيدروجين','النيتروجين','ثاني أكسيد الكربون'], a:0}
+  ];
+  var qi = 0, qScore = 0, quizBox = document.getElementById('quizBox');
+  function renderQuiz(){
+    if (qi >= questions.length){
+      didQuiz = true;
+      quizBox.innerHTML = '<div class="center"><div style="font-size:52px">🏆</div>' +
+        '<div class="question">خلص الاختبار! أجبت صح على ' + qScore + ' من ' + questions.length + '</div>' +
+        '<p class="msg">ربحت ' + (qScore * 20) + ' نقطة من هذا الاختبار</p>' +
+        '<button class="btn wide" id="quizAgain">العب من جديد</button></div>';
+      document.getElementById('quizAgain').addEventListener('click', function(){
+        qi = 0; qScore = 0; renderQuiz();
+      });
+      return;
+    }
+    var item = questions[qi];
+    var html = '<div class="qnum">السؤال ' + (qi + 1) + ' من ' + questions.length + ' — كل إجابة صحيحة +20</div>' +
+      '<div class="question">' + item.q + '</div>';
+    item.opts.forEach(function(opt, i){
+      html += '<button class="opt" data-i="' + i + '">' + opt + '</button>';
+    });
+    html += '<p class="msg" id="quizMsg"></p>';
+    quizBox.innerHTML = html;
+    quizBox.querySelectorAll('.opt').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var chosen = Number(btn.dataset.i);
+        quizBox.querySelectorAll('.opt').forEach(function(b){ b.disabled = true; });
+        quizBox.querySelectorAll('.opt')[item.a].classList.add('right');
+        if (chosen === item.a){
+          qScore++; addPoints(20, 'إجابة صحيحة');
+          document.getElementById('quizMsg').textContent = 'صح! +20 نقطة ✅';
+        } else {
+          btn.classList.add('wrong');
+          document.getElementById('quizMsg').textContent = 'خطأ — الإجابة الصحيحة مظللة بالأخضر.';
+        }
+        setTimeout(function(){ qi++; renderQuiz(); }, 1300);
+      });
+    });
+  }
+  renderQuiz();
+
+  /* tasks */
+  document.querySelectorAll('[data-task]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.dataset.task, reward = Number(btn.dataset.reward);
+      var msg = document.getElementById('taskMsg');
+      if (claimed[key]) return;
+      if (key === 'spin' && !didSpin){ msg.textContent = 'أدر العجلة أولاً من تبويب «العجلة» 🎡'; return; }
+      if (key === 'quiz' && !didQuiz){ msg.textContent = 'أكمل الاختبار أولاً من تبويب «الاختبار» 🧠'; return; }
+      if (key === 'invite' || key === 'channel'){
+        msg.textContent = 'هذه المهمة قيد التفعيل — بتشتغل قريباً.';
+        return;
+      }
+      claimed[key] = true;
+      var done = document.createElement('span');
+      done.className = 'done'; done.textContent = '✅ تم';
+      btn.replaceWith(done);
+      msg.textContent = '';
+      addPoints(reward, 'إكمال مهمة');
+    });
+  });
+
+  /* Telegram WebApp init: Monetag recommends it so the SDK can detect
+     safe areas and send the Telegram user id with ad events. */
+  try {
+    if (window.Telegram && window.Telegram.WebApp){
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+  } catch (err) { /* outside Telegram this is a no-op */ }
+
+  /* Ads: AdsGram rewarded (block 68268) is the primary network.
+     If AdsGram has no ad available (error, not a user skip), fall back
+     to a Monetag rewarded interstitial (Zone 12577669) so the reward
+     chance is not lost. Reward is granted only after an ad completes.
+     The exact failure reason is shown under the ad button. */
+  var adBusy = false;
+  var adStatus = document.getElementById('adStatus');
+  var adDiag = document.getElementById('adDiag');
+  var adsgramController = null;
+  function adsgramReady(){
+    if (adsgramController) return true;
+    if (window.Adsgram && typeof window.Adsgram.init === 'function'){
+      try { adsgramController = window.Adsgram.init({ blockId: "68268" }); }
+      catch (err) { adsgramController = null; }
+    }
+    return !!adsgramController;
+  }
+  function monetagReady(){ return typeof window.show_12577669 === 'function'; }
+  function errText(err){
+    if (!err) return 'unknown error';
+    var text = err.description || err.message || String(err);
+    return String(text).slice(0, 140);
+  }
+  function setDiag(text){ if (adDiag) adDiag.textContent = text || ''; }
+  function grantAdReward(kind){
+    if (kind === 'points'){ addPoints(30, 'مشاهدة إعلان'); }
+    if (kind === 'spin'){
+      freeSpin = true;
+      spinBtn.disabled = false;
+      spinBtn.textContent = '🎡 أدر العجلة (دورة الإعلان)';
+      wheelMsg.textContent = 'حصلت على دورة إضافية من الإعلان 📺';
+      document.querySelector('[data-panel="wheel"]').click();
+    }
+  }
+  function showMonetagFallback(kind, adsgramErr){
+    if (!monetagReady()) return Promise.reject(adsgramErr);
+    var call;
+    try { call = window.show_12577669(); }
+    catch (err) { call = Promise.reject(err); }
+    return Promise.resolve(call).then(function(){
+      adStatus.textContent = '✅ اكتمل الإعلان — شكراً لك!';
+      setDiag('');
+      grantAdReward(kind);
+    }, function(monetagErr){
+      setDiag('AdsGram: ' + errText(adsgramErr) + ' | Monetag: ' + errText(monetagErr));
+      throw monetagErr;
+    });
+  }
+  document.querySelectorAll('[data-ad]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (adBusy) return;
+      if (!adsgramReady() && !monetagReady()){
+        toast('الإعلان لسا يتحمّل… حاول بعد ثوانٍ ⏳');
+        return;
+      }
+      adBusy = true;
+      var originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '📺 جاري عرض الإعلان…';
+      var kind = btn.dataset.ad;
+      var flow;
+      if (adsgramReady()){
+        var call;
+        try { call = adsgramController.show(); }
+        catch (err) { call = Promise.reject(err); }
+        flow = Promise.resolve(call).then(function(){
+          adStatus.textContent = '✅ اكتمل الإعلان — شكراً لك!';
+          setDiag('');
+          grantAdReward(kind);
+        }, function(err){
+          /* user closed the ad early: no reward, no second ad */
+          if (err && err.error === false){
+            setDiag('AdsGram: ' + errText(err));
+            adStatus.textContent = '⚠️ أُغلق الإعلان قبل ما يكمل — ما انضافت مكافأة';
+            if (kind === 'spin') wheelMsg.textContent = 'أُغلق الإعلان قبل ما يكمل — شاهد إعلاناً كاملاً لدورة إضافية 📺';
+            return;
+          }
+          /* no ad available from AdsGram: try Monetag as backup */
+          return showMonetagFallback(kind, err);
+        });
+      } else {
+        flow = showMonetagFallback(kind, 'AdsGram SDK not loaded');
+      }
+      flow.then(function(){}, function(){
+        adStatus.textContent = '⚠️ ما توفر إعلان الحين — حاول بعد شوي';
+        toast('ما توفر إعلان الحين، فما انضافت مكافأة. حاول بعد شوي.');
+        if (kind === 'spin') wheelMsg.textContent = 'ما توفر إعلان الحين — حاول بعد شوي 📺';
+      }).then(function(){
+        adBusy = false;
+        btn.disabled = false;
+        btn.textContent = originalText;
+      });
+    });
+  });
+  /* status line once an ad SDK is ready */
+  var adChecks = 0;
+  var adStatusTimer = setInterval(function(){
+    adChecks++;
+    if (adsgramReady()){
+      adStatus.textContent = '✅ الإعلانات جاهزة — اضغط الزر للمشاهدة والربح';
+      clearInterval(adStatusTimer);
+    } else if (adChecks >= 20){
+      adStatus.textContent = monetagReady()
+        ? '⚠️ AdsGram ما تحمّل — بنجرب الإعلان الاحتياطي عند الضغط'
+        : '⚠️ الإعلانات ما تحمّلت — تأكد من اتصالك وحاول تحديث الصفحة.';
+      clearInterval(adStatusTimer);
+    }
+  }, 500);
+
+  /* copy buttons */
+  document.querySelectorAll('[data-copy]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var text = btn.dataset.copy;
+      function done(){ btn.textContent = '✅ نُسخ'; setTimeout(function(){ btn.textContent = 'انسخ'; }, 1800); }
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done, function(){ toast(text); });
+      } else { toast(text); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
