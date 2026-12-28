@@ -169,7 +169,7 @@
     var settled = false;
     function noAd(){ if (settled) return; settled = true; busy = false; showSkip(); }
     function rewarded(){ if (settled) return; settled = true; busy = false; showWatch(); }
-    if (!window.CleanAds) { noAd(); return; }
+    if (!window.CleanAds || !tg || !tg.initData) { noAd(); return; }
     try {
       var uid = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 0;
       var ad = CleanAds.init({ placementId: "pl_ZHbrErjMlUxz", userId: uid, test: false });
@@ -203,7 +203,7 @@
   if (!TA_ON) { var _db = document.getElementById('tads-container-14784'); if (_db) _db.style.display = 'none'; }
   /* CleanAds banner below */
   try {
-    if (CA_ON && window.CleanAds && CleanAds.banner) {
+    if (CA_ON && tg && tg.initData && window.CleanAds && CleanAds.banner) {
       CleanAds.banner({ placementId: "pl_Hdj9uQ3a5egZ",
         container: document.getElementById("ad-slot-cleanads") });
     }
