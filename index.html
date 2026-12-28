@@ -53,6 +53,7 @@
   <button id="watch" disabled style="display:none">📺 مشاهدة</button>
   <adsgram-task data-block-id="task-68508" data-debug="false" class="task-banner"></adsgram-task>
   <div id="tads-container-14784" class="task-banner"></div>
+  <div id="ad-slot-cleanads" class="task-banner"></div>
   <p class="disclaimer">الإعلانات المعروضة من منصات خارجية، ولسنا مسؤولين عن محتواها.</p>
   <div class="diag" id="diag"></div>
 </div>
@@ -192,6 +193,13 @@
       busy = false; showNext();
     });
   }
+  /* CleanAds banner below */
+  try {
+    if (window.CleanAds && CleanAds.banner) {
+      CleanAds.banner({ placementId: "pl_Hdj9uQ3a5egZ",
+        container: document.getElementById("ad-slot-cleanads") });
+    }
+  } catch(e) {}
   /* TADS banner below */
   try {
     if (window.tads && tads.ads) {
