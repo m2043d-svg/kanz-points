@@ -33,6 +33,7 @@
   #watch:disabled{opacity:.55}
   .task-banner{display:block;width:100%;margin-top:18px;background:rgba(10,14,40,.75);
                border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px}
+  .disclaimer{color:#8f99c9;font-size:12px;margin:14px 0 0}
   .diag{margin-top:14px;font-size:12px;color:#aab4e8;direction:ltr}
 </style>
 </head>
@@ -50,6 +51,8 @@
   <p id="status"></p>
   <button id="watch" disabled style="display:none">📺 مشاهدة</button>
   <adsgram-task data-block-id="task-68508" data-debug="false" class="task-banner"></adsgram-task>
+  <div id="tads-container-14784" class="task-banner"></div>
+  <p class="disclaimer">الإعلانات المعروضة من منصات خارجية، ولسنا مسؤولين عن محتواها.</p>
   <div class="diag" id="diag"></div>
 </div>
 <script>
@@ -128,22 +131,51 @@
   var diag = document.getElementById('diag');
   var busy = false, done = false;
 
-  function finish(){
-    if (done) return; done = true;
-    if (token) { signal(token); if (window.__signal) window.__signal(token); if (window.__mqttSignal) window.__mqttSignal(token); }
-    /* Show a watch button: tapping it re-sends the completion signal,
-       waits for it to leave, then closes the mini app into the bot. */
+  var stage = 0; /* 0=AdsGram, 1=TADS, 2=watch */
+  function showWatch(){
+    stage = 2;
     btn.style.display=''; btn.disabled=false;
     btn.textContent='📺 مشاهدة';
-    status.textContent=''; document.getElementById('hint').textContent='خلص الإعلان ✅ اضغط مشاهدة';
+    document.getElementById('hint').textContent='خلصت الإعلانات ✅ اضغط مشاهدة';
     btn.onclick=function(){
+      if (done) return; done = true;
       btn.disabled=true; btn.textContent='⏳ جاري جلب الحلقة...';
       if (token) { signal(token); if (window.__signal) window.__signal(token); if (window.__mqttSignal) window.__mqttSignal(token); }
       setTimeout(function(){ if (tg) tg.close(); }, 1800);
     };
   }
+  function showNext(){
+    stage = 1;
+    btn.style.display=''; btn.disabled=false;
+    btn.textContent='التالي ⏭️';
+    document.getElementById('hint').textContent='خلص الإعلان الأول ✅ اضغط التالي للإعلان الثاني';
+    btn.onclick=function(){ playTads(); };
+  }
+  function showSkip(){
+    btn.style.display=''; btn.disabled=false;
+    btn.textContent='تخطي ⏭️';
+    document.getElementById('hint').textContent='ما توفر إعلان ثاني، اضغط تخطي';
+    btn.onclick=function(){ showWatch(); };
+  }
+  function playTads(){
+    if (busy) return; busy = true; btn.disabled = true;
+    btn.textContent='⏳ جاري تحميل الإعلان...';
+    var settled = false;
+    function noAd(){ if (settled) return; settled = true; busy = false; showSkip(); }
+    function rewarded(){ if (settled) return; settled = true; busy = false; showWatch(); }
+    if (!window.tads || !tads.ads) { noAd(); return; }
+    try {
+      tads.ads.init({ placement: 14783, type: 'FULLSCREEN_REWARDED',
+        onShowReward: function(){ rewarded(); },
+        onAdsNotFound: function(){ noAd(); } })
+      .then(function(controller){
+        return controller.showAd();
+      }).then(function(){ rewarded(); })
+      .catch(function(e){ diag.textContent = 'TADS: ' + errText(e); noAd(); });
+      setTimeout(function(){ if (!settled) noAd(); }, 20000);
+    } catch(e){ diag.textContent = 'TADS: ' + errText(e); noAd(); }
+  }
   function errText(e){ return String((e && (e.description || e.message)) || e || 'error').slice(0,140); }
-
   function showAdsgram(){
     if (!window.Adsgram) return Promise.reject("AdsGram SDK not loaded");
     var ctl;
@@ -151,19 +183,26 @@
     catch(e){ return Promise.reject(e); }
     return ctl.show();
   }
-
   function play(){
-    if (busy || done) return;
-    busy = true; btn.disabled = true;
-    status.textContent = '';
-    /* AdsGram only (AnimeFlix platform): Reward video + Task banner. */
-    showAdsgram().then(finish, function(e){
+    if (busy || stage !== 0) return;
+    busy = true;
+    document.getElementById('hint').textContent='⏳ جاري تحميل الإعلان...';
+    showAdsgram().then(function(){
+      busy = false; showNext();
+    }, function(e){
       diag.textContent = 'AdsGram: ' + errText(e);
-      busy = false; btn.disabled = false;
-      document.getElementById('hint').textContent = 'حاول مرة ثانية';
-      status.textContent = '⚠️ ما توفر إعلان الحين أو أُغلق قبل ما يخلص. اضغط الزر وحاول مرة ثانية عشان يوصلك الفيديو.';
+      busy = false; showNext();
     });
   }
+  /* TADS banner below */
+  try {
+    if (window.tads && tads.ads) {
+      tads.ads.init({ placement: 14784, type: 'STATIC',
+        onClickReward: function(){}, onAdsNotFound: function(){} })
+      .then(function(controller){ return controller.loadAd().then(function(){ return controller.showAd(); }); })
+      .catch(function(){});
+    }
+  } catch(e) {}
 
   document.getElementById('player').addEventListener('click', play);
   if (!token) {
