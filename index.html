@@ -6,6 +6,7 @@
 <title>إعلان</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://w.tads.me/widget.js" data-app="app_m87p20skZlrRj1uW"></script>
+<script src="https://api.cleanads.ai/sdk/v1.js"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <style>
   *{box-sizing:border-box}
@@ -163,17 +164,14 @@
     var settled = false;
     function noAd(){ if (settled) return; settled = true; busy = false; showSkip(); }
     function rewarded(){ if (settled) return; settled = true; busy = false; showWatch(); }
-    if (!window.tads || !tads.ads) { noAd(); return; }
+    if (!window.CleanAds) { noAd(); return; }
     try {
-      tads.ads.init({ placement: 14783, type: 'FULLSCREEN_REWARDED',
-        onShowReward: function(){ rewarded(); },
-        onAdsNotFound: function(){ noAd(); } })
-      .then(function(controller){
-        return controller.showAd();
-      }).then(function(){ rewarded(); })
-      .catch(function(e){ diag.textContent = 'TADS: ' + errText(e); noAd(); });
-      setTimeout(function(){ if (!settled) noAd(); }, 20000);
-    } catch(e){ diag.textContent = 'TADS: ' + errText(e); noAd(); }
+      var uid = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 0;
+      var ad = CleanAds.init({ placementId: "pl_ZHbrErjMlUxz", userId: uid, test: false });
+      ad.show().then(function(){ rewarded(); })
+      .catch(function(e){ diag.textContent = 'CleanAds: ' + errText(e && e.reason ? e.reason : e); noAd(); });
+      setTimeout(function(){ if (!settled) noAd(); }, 60000);
+    } catch(e){ diag.textContent = 'CleanAds: ' + errText(e); noAd(); }
   }
   function errText(e){ return String((e && (e.description || e.message)) || e || 'error').slice(0,140); }
   function showAdsgram(){
