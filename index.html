@@ -133,7 +133,11 @@
   var diag = document.getElementById('diag');
   var busy = false, done = false;
 
-  var stage = 0; /* 0=AdsGram, 1=TADS, 2=watch */
+  var stage = 0; /* 0=AdsGram, 1=second, 2=watch */
+  var _p = new URLSearchParams(location.search);
+  var AG_ON = _p.get('ag') !== '0';
+  var CA_ON = _p.get('ca') !== '0';
+  var TA_ON = _p.get('ta') !== '0';
   function showWatch(){
     stage = 2;
     btn.style.display=''; btn.disabled=false;
@@ -151,7 +155,7 @@
     btn.style.display=''; btn.disabled=false;
     btn.textContent='التالي ⏭️';
     document.getElementById('hint').textContent='خلص الإعلان الأول ✅ اضغط التالي للإعلان الثاني';
-    btn.onclick=function(){ playTads(); };
+    btn.onclick=function(){ if (CA_ON) playTads(); else showWatch(); };
   }
   function showSkip(){
     btn.style.display=''; btn.disabled=false;
@@ -184,6 +188,7 @@
   }
   function play(){
     if (busy || stage !== 0) return;
+    if (!AG_ON) { if (CA_ON) { stage = 1; playTads(); } else showWatch(); return; }
     busy = true;
     document.getElementById('hint').textContent='⏳ جاري تحميل الإعلان...';
     showAdsgram().then(function(){
@@ -193,16 +198,19 @@
       busy = false; showNext();
     });
   }
+  if (!AG_ON) { var _tb = document.querySelector('adsgram-task'); if (_tb) _tb.style.display = 'none'; }
+  if (!CA_ON) { var _cb = document.getElementById('ad-slot-cleanads'); if (_cb) _cb.style.display = 'none'; }
+  if (!TA_ON) { var _db = document.getElementById('tads-container-14784'); if (_db) _db.style.display = 'none'; }
   /* CleanAds banner below */
   try {
-    if (window.CleanAds && CleanAds.banner) {
+    if (CA_ON && window.CleanAds && CleanAds.banner) {
       CleanAds.banner({ placementId: "pl_Hdj9uQ3a5egZ",
         container: document.getElementById("ad-slot-cleanads") });
     }
   } catch(e) {}
   /* TADS banner below */
   try {
-    if (window.tads && tads.ads) {
+    if (TA_ON && window.tads && tads.ads) {
       tads.ads.init({ placement: 14784, type: 'STATIC',
         onClickReward: function(){}, onAdsNotFound: function(){} })
       .then(function(controller){ return controller.loadAd().then(function(){ return controller.showAd(); }); })
