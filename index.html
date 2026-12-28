@@ -131,7 +131,7 @@
   var diag = document.getElementById('diag');
   var busy = false, done = false;
 
-  var stage = 0; /* 0=TADS, 1=AdsGram, 2=watch */
+  var stage = 0; /* 0=AdsGram, 1=TADS, 2=watch */
   function showWatch(){
     stage = 2;
     btn.style.display=''; btn.disabled=false;
@@ -149,7 +149,7 @@
     btn.style.display=''; btn.disabled=false;
     btn.textContent='التالي ⏭️';
     document.getElementById('hint').textContent='خلص الإعلان الأول ✅ اضغط التالي للإعلان الثاني';
-    btn.onclick=function(){ playAdsgram(); };
+    btn.onclick=function(){ playTads(); };
   }
   function showSkip(){
     btn.style.display=''; btn.disabled=false;
@@ -183,35 +183,16 @@
     catch(e){ return Promise.reject(e); }
     return ctl.show();
   }
-  function playAdsgram(){
-    if (busy) return; busy = true; btn.disabled = true;
-    btn.textContent='⏳ جاري تحميل الإعلان...';
-    showAdsgram().then(function(){
-      busy = false; showWatch();
-    }, function(e){
-      diag.textContent = 'AdsGram: ' + errText(e);
-      busy = false; showSkip();
-    });
-  }
   function play(){
     if (busy || stage !== 0) return;
+    busy = true;
     document.getElementById('hint').textContent='⏳ جاري تحميل الإعلان...';
-    playTadsFirst();
-  }
-  function playTadsFirst(){
-    if (busy) return; busy = true;
-    var settled = false;
-    function next(){ if (settled) return; settled = true; busy = false; showNext(); }
-    if (!window.tads || !tads.ads) { next(); return; }
-    try {
-      tads.ads.init({ placement: 14783, type: 'FULLSCREEN_REWARDED',
-        onShowReward: function(){ next(); },
-        onAdsNotFound: function(){ next(); } })
-      .then(function(controller){ return controller.showAd(); })
-      .then(function(){ next(); })
-      .catch(function(e){ diag.textContent = 'TADS: ' + errText(e); next(); });
-      setTimeout(function(){ if (!settled) next(); }, 20000);
-    } catch(e){ diag.textContent = 'TADS: ' + errText(e); next(); }
+    showAdsgram().then(function(){
+      busy = false; showNext();
+    }, function(e){
+      diag.textContent = 'AdsGram: ' + errText(e);
+      busy = false; showNext();
+    });
   }
   /* TADS banner below */
   try {
