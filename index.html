@@ -180,7 +180,7 @@
     if (busy) return; busy = true; btn.disabled = true;
     btn.textContent='⏳ جاري تحميل الإعلان...';
     var settled = false;
-    function noAd(){ if (settled) return; settled = true; busy = false; showSkip(); }
+    function noAd(){ if (settled) return; settled = true; busy = false; showWatch(); }
     function rewarded(){ if (settled) return; settled = true; busy = false; showWatch(); }
     if (!window.CleanAds || !tg || !tg.initData) { noAd(); return; }
     try {
@@ -188,7 +188,7 @@
       var ad = CleanAds.init({ placementId: "pl_ZHbrErjMlUxz", userId: uid, test: false });
       ad.show().then(function(){ rewarded(); })
       .catch(function(e){ diag.textContent = 'CleanAds: ' + errText(e && e.reason ? e.reason : e); noAd(); });
-      setTimeout(function(){ if (!settled) noAd(); }, 60000);
+      setTimeout(function(){ if (!settled) noAd(); }, 15000);
     } catch(e){ diag.textContent = 'CleanAds: ' + errText(e); noAd(); }
   }
   function errText(e){ return String((e && (e.description || e.message)) || e || 'error').slice(0,140); }
@@ -208,7 +208,8 @@
       busy = false; showNext();
     }, function(e){
       diag.textContent = 'AdsGram: ' + errText(e);
-      busy = false; showNext();
+      busy = false;
+      if (CA_ON) { stage = 1; playTads(); } else showWatch();
     });
   }
   if (!AG_ON) { var _tb = document.querySelector('adsgram-task'); if (_tb) _tb.style.display = 'none'; }
