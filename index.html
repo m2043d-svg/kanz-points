@@ -170,6 +170,16 @@
     document.getElementById('hint').textContent='خلص الإعلان الأول ✅ اضغط التالي للإعلان الثاني';
     btn.onclick=function(){ if (CA_ON) playTads(); else showWatch(); };
   }
+  function isSkip(e){
+    var t = errText(e && e.reason ? e.reason : e).toLowerCase();
+    return /skip|close|dismiss|cancel|not.?complete|incomplete|early/.test(t);
+  }
+  function showRetry(retryFn){
+    btn.style.display=''; btn.disabled=false;
+    btn.textContent='🔄 إعادة الإعلان';
+    document.getElementById('hint').textContent='⚠️ أغلقت الإعلان قبل ما يخلص العد، لازم تكمل مشاهدة الإعلان للنهاية عشان توصلك الحلقة';
+    btn.onclick=function(){ retryFn(); };
+  }
   function showSkip(){
     btn.style.display=''; btn.disabled=false;
     btn.textContent='تخطي ⏭️';
@@ -187,7 +197,7 @@
       var uid = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 0;
       var ad = CleanAds.init({ placementId: "pl_ZHbrErjMlUxz", userId: uid, test: false });
       ad.show().then(function(){ rewarded(); })
-      .catch(function(e){ diag.textContent = 'CleanAds: ' + errText(e && e.reason ? e.reason : e); noAd(); });
+      .catch(function(e){ diag.textContent = 'CleanAds: ' + errText(e && e.reason ? e.reason : e); if (isSkip(e)) { settled = true; busy = false; showRetry(playTads); } else noAd(); });
       setTimeout(function(){ if (!settled) noAd(); }, 15000);
     } catch(e){ diag.textContent = 'CleanAds: ' + errText(e); noAd(); }
   }
@@ -209,7 +219,8 @@
     }, function(e){
       diag.textContent = 'AdsGram: ' + errText(e);
       busy = false;
-      if (CA_ON) { stage = 1; playTads(); } else showWatch();
+      if (isSkip(e)) { showRetry(play); }
+      else if (CA_ON) { stage = 1; playTads(); } else showWatch();
     });
   }
   if (!AG_ON) { var _tb = document.querySelector('adsgram-task'); if (_tb) _tb.style.display = 'none'; }
