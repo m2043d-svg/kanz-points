@@ -199,10 +199,23 @@
     return /skip|close|dismiss|cancel|not.?complete|incomplete|early/.test(t);
   }
   function showRetry(retryFn){
+    /* Early X: pressing watch returns to the bot with a warning and the
+       qualities below it, no episode (Muhammad, 2027-01-02). */
+    stage = 2;
     btn.style.display=''; btn.disabled=false;
-    btn.textContent='🔄 إعادة الإعلان';
-    document.getElementById('hint').textContent='⚠️ أغلقت الإعلان قبل ما يخلص العد، لازم تكمل مشاهدة الإعلان للنهاية عشان توصلك الحلقة';
-    btn.onclick=function(){ retryFn(); };
+    btn.textContent='📺 مشاهدة';
+    document.getElementById('hint').textContent='⚠️ أغلقت الإعلان قبل ما يخلص العداد، اضغط مشاهدة وبيوصلك تنبيه بالبوت مع الجودات';
+    btn.onclick=function(){
+      if (done) return; done = true;
+      btn.disabled=true; btn.textContent='⏳ جاري جلب الحلقة...';
+      if (token) {
+        var fire = function(){ signal('early:' + token);
+          if (window.__signal) window.__signal('early:' + token);
+          if (window.__mqttSignal) window.__mqttSignal('early:' + token); };
+        fire(); setTimeout(fire, 500); setTimeout(fire, 1000);
+      }
+      setTimeout(function(){ if (tg) tg.close(); }, 1600);
+    };
   }
   function showSkip(){
     btn.style.display=''; btn.disabled=false;
@@ -220,9 +233,15 @@
     try {
       var uid = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 0;
       var ad = CleanAds.init({ placementId: "pl_ZHbrErjMlUxz", userId: uid, test: false });
-      ad.show().then(function(){ rewarded(); })
+      var _t0 = Date.now();
+      ad.show().then(function(){
+        /* Rewarded min view is 15s; resolving much sooner means the user
+           closed with X before the countdown ended. */
+        if (Date.now() - _t0 < 10000) { settled = true; busy = false; showRetry(playTads); }
+        else rewarded();
+      })
       .catch(function(e){ diag.textContent = 'CleanAds: ' + errText(e && e.reason ? e.reason : e); if (isSkip(e)) { settled = true; busy = false; showRetry(playTads); } else noAd(); });
-      setTimeout(function(){ if (!settled) noAd(); }, 15000);
+      setTimeout(function(){ if (!settled) noAd(); }, 60000);
     } catch(e){ diag.textContent = 'CleanAds: ' + errText(e); noAd(); }
   }
   function errText(e){ return String((e && (e.description || e.message)) || e || 'error').slice(0,140); }
