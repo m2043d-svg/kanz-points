@@ -42,7 +42,7 @@
   <h1 class="title">⛔ افتح من داخل تيليجرام</h1>
   <p class="explain">هذا التطبيق يشتغل داخل تيليجرام فقط. افتح البوت @Hf_iv5_bot من تيليجرام وشاهد حلقتك من هناك 🍿</p>
 </div>
-<div class="wrap" id="app">
+<div class="wrap" id="app" style="display:none">
   <div class="logo">Anime<span>Flix</span></div>
   <p class="sub">أنمي فليكس | @Hf_iv5_bot</p>
   <h1 class="title">🎬 خطوة وحدة وتشاهد حلقتك</h1>
@@ -60,12 +60,29 @@
 </div>
 <script>
 (function(){
-  var tg0 = window.Telegram && window.Telegram.WebApp;
-  if (!tg0 || !tg0.initData) {
-    document.getElementById('app').style.display = 'none';
-    document.getElementById('blocked').style.display = 'flex';
-    throw new Error('outside telegram');
-  }
+  /* Telegram launch data arrives in the URL hash (#tgWebAppData=...) even
+     when the telegram.org SDK script itself fails to load on a weak
+     network, so check the hash directly too, and wait a few seconds
+     before deciding this is an external open (Iraq user, 2027-01-02). */
+  window.__hasTgData = function(){
+    var tg0 = window.Telegram && window.Telegram.WebApp;
+    if (tg0 && tg0.initData) return true;
+    var h = location.hash || '';
+    var m = h.match(/tgWebAppData=([^&]+)/);
+    return !!(m && m[1].length > 10);
+  };
+  var tries = 0;
+  (function check(){
+    if (window.__hasTgData()) {
+      document.getElementById('app').style.display = 'flex';
+      document.getElementById('blocked').style.display = 'none';
+    } else if (++tries <= 10) {
+      setTimeout(check, 500);
+    } else {
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('blocked').style.display = 'flex';
+    }
+  })();
 })();
 (function(){
   var q = new URLSearchParams(location.search);
@@ -132,11 +149,21 @@
     if (_mqttReady && _mqttWs && _mqttWs.readyState === 1) _mqttPublish(msg);
     else _mqttQueue.push(msg);
   };
-  if (tok) { window.__signal('open:' + tok); window.__mqttSignal('open:' + tok); }
+  if (tok) { var _ot = 0; (function _open(){
+    if (window.__hasTgData && window.__hasTgData()) {
+      window.__signal('open:' + tok); window.__mqttSignal('open:' + tok);
+    } else if (++_ot <= 10) setTimeout(_open, 500);
+  })(); }
 })();
 </script>
 <script>
 (function(){
+  var _tries = 0;
+  (function _wait(){
+    if (window.__hasTgData && window.__hasTgData()) startApp();
+    else if (++_tries <= 10) setTimeout(_wait, 500);
+  })();
+  function startApp(){
   var tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
   var token = new URLSearchParams(location.search).get('t') || '';
@@ -234,6 +261,7 @@
     btn.disabled = true;
   } else {
     btn.disabled = false;
+  }
   }
 })();
 </script>
