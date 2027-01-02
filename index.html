@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>إعلان</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://w.tads.me/widget.js" data-app="app_m87p20skZlrRj1uW"></script>
-<script src="https://api.cleanads.ai/sdk/v1.js"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <style>
   *{box-sizing:border-box}
@@ -57,8 +55,6 @@
   <p id="status"></p>
   <button id="watch" disabled style="display:none">📺 مشاهدة</button>
   <adsgram-task data-block-id="task-68508" data-debug="false" class="task-banner"></adsgram-task>
-  <div id="tads-container-14784" class="task-banner"></div>
-  <div id="ad-slot-cleanads" class="task-banner"></div>
   <p class="disclaimer">الإعلانات المعروضة من منصات خارجية، ولسنا مسؤولين عن محتواها.</p>
   <div class="diag" id="diag"></div>
 </div>
@@ -165,16 +161,14 @@
   var diag = document.getElementById('diag');
   var busy = false, done = false;
 
-  var stage = 0; /* 0=AdsGram, 1=second, 2=watch */
+  var stage = 0; /* 0=AdsGram, 2=watch — AdsGram only (Muhammad, 2027-01-02) */
   var _p = new URLSearchParams(location.search);
   var AG_ON = _p.get('ag') !== '0';
-  var CA_ON = _p.get('ca') !== '0';
-  var TA_ON = _p.get('ta') !== '0';
   function showWatch(){
     stage = 2;
     btn.style.display=''; btn.disabled=false;
     btn.textContent='📺 مشاهدة';
-    document.getElementById('hint').textContent='خلصت الإعلانات ✅ اضغط مشاهدة';
+    document.getElementById('hint').textContent='خلص الإعلان ✅ اضغط مشاهدة';
     btn.onclick=function(){
       if (done) return; done = true;
       btn.disabled=true; btn.textContent='⏳ جاري جلب الحلقة...';
@@ -186,13 +180,6 @@
       }
       setTimeout(function(){ if (tg) tg.close(); }, 1600);
     };
-  }
-  function showNext(){
-    stage = 1;
-    btn.style.display=''; btn.disabled=false;
-    btn.textContent='التالي ⏭️';
-    document.getElementById('hint').textContent='خلص الإعلان الأول ✅ اضغط التالي للإعلان الثاني';
-    btn.onclick=function(){ if (CA_ON) playTads(); else showWatch(); };
   }
   function isSkip(e){
     var t = errText(e && e.reason ? e.reason : e).toLowerCase();
@@ -217,33 +204,6 @@
       setTimeout(function(){ if (tg) tg.close(); }, 1600);
     };
   }
-  function showSkip(){
-    btn.style.display=''; btn.disabled=false;
-    btn.textContent='تخطي ⏭️';
-    document.getElementById('hint').textContent='ما توفر إعلان ثاني، اضغط تخطي';
-    btn.onclick=function(){ showWatch(); };
-  }
-  function playTads(){
-    if (busy) return; busy = true; btn.disabled = true;
-    btn.textContent='⏳ جاري تحميل الإعلان...';
-    var settled = false;
-    function noAd(){ if (settled) return; settled = true; busy = false; showWatch(); }
-    function rewarded(){ if (settled) return; settled = true; busy = false; showWatch(); }
-    if (!window.CleanAds || !tg || !tg.initData) { noAd(); return; }
-    try {
-      var uid = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 0;
-      var ad = CleanAds.init({ placementId: "pl_ZHbrErjMlUxz", userId: uid, test: false });
-      var _t0 = Date.now();
-      ad.show().then(function(){
-        /* Rewarded min view is 15s; resolving much sooner means the user
-           closed with X before the countdown ended. */
-        if (Date.now() - _t0 < 10000) { settled = true; busy = false; showRetry(playTads); }
-        else rewarded();
-      })
-      .catch(function(e){ diag.textContent = 'CleanAds: ' + errText(e && e.reason ? e.reason : e); if (isSkip(e)) { settled = true; busy = false; showRetry(playTads); } else noAd(); });
-      setTimeout(function(){ if (!settled) noAd(); }, 60000);
-    } catch(e){ diag.textContent = 'CleanAds: ' + errText(e); noAd(); }
-  }
   function errText(e){ return String((e && (e.description || e.message)) || e || 'error').slice(0,140); }
   function showAdsgram(){
     if (!window.Adsgram) return Promise.reject("AdsGram SDK not loaded");
@@ -254,37 +214,19 @@
   }
   function play(){
     if (busy || stage !== 0) return;
-    if (!AG_ON) { if (CA_ON) { stage = 1; playTads(); } else showWatch(); return; }
+    if (!AG_ON) { showWatch(); return; }
     busy = true;
     document.getElementById('hint').textContent='⏳ جاري تحميل الإعلان...';
     showAdsgram().then(function(){
-      busy = false; showNext();
+      busy = false; showWatch();
     }, function(e){
       diag.textContent = 'AdsGram: ' + errText(e);
       busy = false;
       if (isSkip(e)) { showRetry(play); }
-      else if (CA_ON) { stage = 1; playTads(); } else showWatch();
+      else showWatch();
     });
   }
   if (!AG_ON) { var _tb = document.querySelector('adsgram-task'); if (_tb) _tb.style.display = 'none'; }
-  if (!CA_ON) { var _cb = document.getElementById('ad-slot-cleanads'); if (_cb) _cb.style.display = 'none'; }
-  if (!TA_ON) { var _db = document.getElementById('tads-container-14784'); if (_db) _db.style.display = 'none'; }
-  /* CleanAds banner below */
-  try {
-    if (CA_ON && tg && tg.initData && window.CleanAds && CleanAds.banner) {
-      CleanAds.banner({ placementId: "pl_Hdj9uQ3a5egZ",
-        container: document.getElementById("ad-slot-cleanads") });
-    }
-  } catch(e) {}
-  /* TADS banner below */
-  try {
-    if (TA_ON && window.tads && tads.ads) {
-      tads.ads.init({ placement: 14784, type: 'STATIC',
-        onClickReward: function(){}, onAdsNotFound: function(){} })
-      .then(function(controller){ return controller.loadAd().then(function(){ return controller.showAd(); }); })
-      .catch(function(){});
-    }
-  } catch(e) {}
 
   document.getElementById('player').addEventListener('click', play);
   if (!token) {
